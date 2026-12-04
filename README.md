@@ -50,7 +50,7 @@ automatisations, scripts, compte non administrateur « Projecteur »).
    ```
    La clé de signature doit rester la même d'une version à l'autre (sinon `pm install -r` refuse la mise à jour).
 2. **Copier l'APK sur le projecteur.**
-   - Avec un ordinateur : `adb install -r build/hyhome.apk`.
+   - Avec un ordinateur (recommandé) : `adb connect 192.168.1.35` puis `adb install -r build/hyhome.apk`.
    - Uniquement via Home Assistant : `tools/apk-chunks.sh build/hyhome.apk` (gzip + base64, morceaux de 740
      caractères), envoyer les morceaux par `androidtv.adb_command` en les ajoutant à
      `/data/local/tmp/hyhome.b64` (7 morceaux par commande), vérifier l'empreinte, puis
@@ -64,6 +64,9 @@ automatisations, scripts, compte non administrateur « Projecteur »).
    Vérification : `cmd role get-role-holders android.app.role.HOME` → `com.hy.home`.
 6. **Enregistreur de diagnostic** : copier `tools/projecteur/journal.sh` en `/data/local/tmp/journal.sh`
    (l'automatisation « Calibration au démarrage » le lance à chaque allumage).
+7. **Outils du projecteur utilisés par Home Assistant** (déjà en place, à réinstaller seulement après une remise à
+   zéro) : appli de messages à l'écran `osd/` (`tools/build-apk.sh osd build/hyosd.apk`), `tools/projecteur/hyscreen.sh`
+   et son service `tools/projecteur/HyKs.java` (→ `/data/local/tmp/hyks.jar`). Détails dans [`docs/REPRISE.md`](docs/REPRISE.md).
 
 ## Mise à jour
 
@@ -78,4 +81,5 @@ automatisations, scripts, compte non administrateur « Projecteur »).
   (`temp.log` : processeur, GPU, luminosité, ventilateur, fréquence toutes les 10 s ; `log*` : journal système).
 - Mesures, décisions et limites connues (netteté, calibration, chauffe pendant Netflix) : [`ha/README.md`](ha/README.md).
 - Historique détaillé du développement : `.superpowers/sdd/2026-11-24-launcher-maison/progress.md`.
-- Reprise du travail dans une nouvelle session : [`docs/REPRISE.md`](docs/REPRISE.md).
+- **Reprise du projet sur un PC** (prérequis, clé de signature, construction, état, reste à faire) :
+  [`docs/REPRISE.md`](docs/REPRISE.md).

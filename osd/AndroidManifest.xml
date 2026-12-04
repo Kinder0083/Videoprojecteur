@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.hy.osd"
+    android:versionCode="5" android:versionName="1.4">
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="28"/>
+  <application android:label="HY OSD" android:allowBackup="false">
+    <receiver android:name=".ShowReceiver" android:exported="true"/>
+  </application>
+</manifest>
