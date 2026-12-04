@@ -98,7 +98,9 @@ Les autres scripts présents dans `/data/local/tmp/` (`fk.sh`, `fm.sh`, `ft*.sh`
   reporté puis fait au retour. Reste à regarder à l'écran le calque « Connexion à la maison… » et la barre d'applis
   pendant l'indisponibilité.
 - **Chauffe avec Maison éveillé** : 80–82 °C le 04/12 vers 21:14 (moteur de page ~112 % CPU, launcher ~100 %),
-  retombée à 65 °C dès Maison en arrière-plan. Cause non établie : mesurer Maison éveillé seul.
+  retombée à 65 °C dès Maison en arrière-plan. Mesure de contrôle (Maison éveillé seul, 5 min) : 54–65 °C, page à
+  0–3 % après la rafale de réveil → ne se reproduit pas au repos. Si cela revient, relever ce qui est affiché
+  (onglet caméras ?) au moment de la chauffe.
 - **Points mineurs reportés** (liste complète dans le journal de suivi, lignes `Final: minor (deferred)`) : calque
   absent au démarrage sans Wi-Fi, messages console pouvant écrire l'adresse HA réelle dans logcat, pas de délai
   progressif si le moteur WebView plante en boucle, « + Ajouter » trié par nom de paquet, etc.
