@@ -26,11 +26,22 @@ public final class KioskScript {
 
   private KioskScript() {}
 
-  public static String build(String bridge, double zoom) {
+  /** Jeton en hexadécimal (32 caractères pour 16 octets) : seul le script de la page principale le connaît. */
+  public static String token(byte[] random) {
+    StringBuilder sb = new StringBuilder();
+    for (byte x : random) sb.append(String.format("%02x", x & 0xff));
+    return sb.toString();
+  }
+
+  /**
+   * @param token jeton passé à chaque appel du pont : le pont est aussi visible des iframes du tableau de bord, qui ne
+   *     connaissent pas ce jeton (il n'existe que dans ce script, injecté dans la page principale)
+   */
+  public static String build(String bridge, double zoom, String token) {
     String b = bridge;
     String[] js = {
-      "(function(){if(window.__hyKiosk)return;window.__hyKiosk=1;",
-      "function log(m){try{" + b + ".log(String(m));}catch(e){}}",
+      "(function(){if(window.__hyKiosk)return;window.__hyKiosk=1;var TK='" + token + "';",
+      "function log(m){try{" + b + ".log(TK,String(m));}catch(e){}}",
       // (a) barre latérale masquée + thème sombre, mémorisés par HA dans le localStorage
       "try{var ch=false;",
       "if(localStorage.getItem('dockedSidebar')!=='\"always_hidden\"'){localStorage.setItem('dockedSidebar','\"always_hidden\"');ch=true;}",
@@ -70,14 +81,14 @@ public final class KioskScript {
       "window.addEventListener('location-changed',refit);window.addEventListener('resize',refit);refit();",
       // (c'') animations infinies ralenties : pause + avance par pas (les transitions de l'UI HA ne sont pas touchées)
       "var CALM=" + CALM_MS + ";var SCAN=" + RESCAN_STEPS + ";var BURST=" + BURST_MS + ";",
-      "var calmN=-1,calmK=0,R=[],animUntil=Date.now()+BURST,lastScan=0;",
+      "var calmN=-1,calmK=0,R=[],animUntil=Date.now()+BURST,lastScan=0,card=null;",
       // document.getAnimations() ne voit pas l'intérieur des shadow roots : on les collecte
       "function roots(r,d,out){if(!r||d>14||!r.querySelectorAll)return;var all=r.querySelectorAll('*');",
       "for(var i=0;i<all.length;i++){var s=all[i].shadowRoot;if(s){out.push(s);roots(s,d+1,out);}}}",
       "function inf(a){var t=a.effect&&a.effect.getTiming?a.effect.getTiming():null;return !!t&&t.iterations===Infinity;}",
       // recherche limitée à la carte énergie (repli : toute la page), durée journalisée ;
       // seules les racines qui portent une animation en boucle sont suivies à chaque pas
-      "function scan(){var t0=Date.now();lastScan=t0;var c=deep(document,'energy-flow-card',0);",
+      "function scan(){var t0=Date.now();lastScan=t0;var c=deep(document,'energy-flow-card',0);card=c;",
       "var all=[c&&c.shadowRoot?c.shadowRoot:document];roots(all[0],0,all);R=[];for(var k=0;k<all.length;k++){try{var l=all[k].getAnimations();",
       "for(var i=0;i<l.length;i++){if(inf(l[i])){R.push(all[k]);break;}}}catch(e){}}",
       "var dt=Date.now()-t0;if(dt>30)log('scan ms='+dt+(c?' carte':' page'));}",
@@ -88,7 +99,7 @@ public final class KioskScript {
       "function snap(t){var d=t.duration;return ((0.5*d+(t.delay||0))%d+d)%d;}",
       // carte figée : une seule vérification par seconde (nouvelles animations à figer)
       "function calm(){var on=Date.now()<animUntil;if(!on&&calmK%12!==0){calmK++;return;}",
-      "if(calmK<SCAN&&calmK%12===0)scan();calmK++;var n=0;",
+      "if(calmK%12===0){if(calmK<SCAN)scan();else if(card&&!card.isConnected){log('carte recréée');scan();}}calmK++;var n=0;",
       "for(var k=0;k<R.length;k++){var l;try{l=R[k].getAnimations();}catch(e){continue;}",
       "for(var i=0;i<l.length;i++){var a=l[i];try{if(!inf(a))continue;n++;",
       "if(on){if(a.playState!=='paused')a.pause();a.currentTime=(a.currentTime||0)+CALM;a.__hyF=0;}",
@@ -103,14 +114,14 @@ public final class KioskScript {
       "window.__hy={",
       "burst:function(ms){burst(ms);},",
       "nav:function(p){history.pushState(null,'',p);window.dispatchEvent(new CustomEvent('location-changed',{detail:{replace:false}}));},",
-      "press:function(id){var h=hass();if(!h){try{" + b + ".onPress(id,false);}catch(e){}return;}",
-      "h.callService('input_button','press',{entity_id:id}).then(function(){try{" + b + ".onPress(id,true);}catch(e){}},",
-      "function(){try{" + b + ".onPress(id,false);}catch(e){}});}",
+      "press:function(id){var h=hass();if(!h){try{" + b + ".onPress(TK,id,false);}catch(e){}return;}",
+      "h.callService('input_button','press',{entity_id:id}).then(function(){try{" + b + ".onPress(TK,id,true);}catch(e){}},",
+      "function(){try{" + b + ".onPress(TK,id,false);}catch(e){}});}",
       "};",
       // (e) état envoyé à l'app toutes les 30 s : « connecté|condition|température »
       "function status(){var h=hass();var c=h&&h.connected?1:0;var w=h&&h.states?h.states['" + WEATHER + "']:null;",
       "var t=h&&h.states?h.states['" + TEMPERATURE + "']:null;",
-      "try{" + b + ".onStatus(c+'|'+(w?w.state:'')+'|'+(t?t.state:''));}catch(e){}theme();}",
+      "try{" + b + ".onStatus(TK,c+'|'+(w?w.state:'')+'|'+(t?t.state:''));}catch(e){}theme();}",
       "theme();setTimeout(status,3000);setInterval(status,30000);",
       "})();"
     };

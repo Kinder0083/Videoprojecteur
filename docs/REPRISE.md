@@ -52,7 +52,7 @@ Les scripts tournent aussi dans **Git Bash**, avec quelques adaptations, toutes 
 ## 2. Construire, tester, installer
 
 ```sh
-sh tools/run-tests.sh                                   # attendu : « OK — 8 classes, 145 réussis, 0 échecs »
+sh tools/run-tests.sh                                   # attendu : « OK — 8 classes, 105 réussis, 0 échecs » puis « kiosk.js : 22 comportements OK »
 sh tools/build-apk.sh launcher build/hyhome.apk         # launcher « Maison »
 adb shell dumpsys activity activities | grep topResumedActivity   # ne rien faire si un film est devant
 adb install -r build/hyhome.apk
@@ -101,10 +101,10 @@ Les autres scripts présents dans `/data/local/tmp/` (`fk.sh`, `fm.sh`, `ft*.sh`
   retombée à 65 °C dès Maison en arrière-plan. Mesure de contrôle (Maison éveillé seul, 5 min) : 54–65 °C, page à
   0–3 % après la rafale de réveil → ne se reproduit pas au repos. Si cela revient, relever ce qui est affiché
   (onglet caméras ?) au moment de la chauffe.
-- **Points de relecture** : corrigés le 04/12 (voir le journal de suivi, ligne « relecture : corrections »), sauf
-  trois laissés volontairement : recherche de la carte énergie non refaite après sa recréation par HA, HyBridge
-  visible aussi des iframes du tableau de bord (3 méthodes sans risque), tests du script injecté qui vérifient le
-  texte plutôt que le comportement. Non vérifiés à l'écran : calque « WebView indisponible », erreur de certificat.
+- **Points de relecture** : tous corrigés le 04/12 (journal de suivi). Non vérifiés à l'écran : calque « WebView
+  indisponible », erreur de certificat.
+- **Tests du script injecté** : `launcher/test/kiosk-behavior.js` l'exécute dans un faux navigateur (Node.js requis) ;
+  ajouter un cas là pour toute modification de `KioskScript`.
 - Finition visuelle : « + Ajouter » et Réglages sont des listes simples, pas la grille de la maquette.
 
 ## 6. Règles à respecter

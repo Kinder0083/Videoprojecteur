@@ -94,6 +94,7 @@ public class HomeActivity extends Activity {
   boolean pageReady = false;
   boolean loadFailed = false;
   boolean retryDeferred = false; // nouvel essai attendu au retour sur Maison (Netflix devant ou veille)
+  String bridgeToken = ""; // jeton du pont HyBridge, connu du seul script injecté dans la page principale
   int crashStreak = 0; // plantages rapprochés du moteur de page
   long lastCrashMs = 0;
   static final String NO_WEBVIEW_TEXT = "Page Maison indisponible\n\nLe composant WebView d'Android est absent ou en cours de mise à jour. "
@@ -417,7 +418,10 @@ public class HomeActivity extends Activity {
     s.setMediaPlaybackRequiresUserGesture(false);
     web.setBackgroundColor(Color.TRANSPARENT);
     CookieManager.getInstance().setAcceptCookie(true);
-    web.addJavascriptInterface(new HaBridge(this), "HyBridge");
+    byte[] rnd = new byte[16];
+    new java.security.SecureRandom().nextBytes(rnd);
+    bridgeToken = KioskScript.token(rnd); // nouveau jeton pour chaque WebView
+    web.addJavascriptInterface(new HaBridge(this, bridgeToken), "HyBridge");
     web.setWebViewClient(new WebClient(this));
     web.setWebChromeClient(new QuietChrome());
     webHolder.addView(web, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)); // sous le calque
@@ -474,7 +478,7 @@ public class HomeActivity extends Activity {
     if (loadFailed) return;
     pageReady = true;
     hideOverlay();
-    web.evaluateJavascript(KioskScript.build("HyBridge", ZOOM), null);
+    web.evaluateJavascript(KioskScript.build("HyBridge", ZOOM, bridgeToken), null);
   }
 
   void onLoadError(String what) {

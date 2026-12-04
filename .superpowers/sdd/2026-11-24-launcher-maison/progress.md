@@ -118,3 +118,13 @@ Final: minor (deferred): « + Ajouter » trié par nom de paquet, pas par nom d'
   ce poste → tri par insertion. Laissés : recherche de la carte énergie non refaite après recréation, HyBridge visible des iframes,
   tests KioskScript textuels — coût si faux : faible. Tests 145/145. APK 1ebcf944ee836e7a installé 21:39 (Success), page HA chargée ;
   journal.sh 26a200acaed92fa2 en place (ancien gardé : journal.sh.bak 879a46e5da773d21).
+- 04/12 21:50 : les 3 derniers points de relecture : (1) carte énergie recréée par HA (reconnexion, mise à jour du tableau
+  de bord) : chaque seconde, si la carte suivie n'est plus dans la page, nouvelle recherche → la nouvelle carte est figée
+  aussi (avant : animée à pleine vitesse jusqu'à la prochaine touche) ; (2) HyBridge : jeton aléatoire de 16 octets par
+  WebView, passé au script injecté dans la page principale et exigé à chaque appel (onStatus, onPress, log) — les iframes
+  ne le connaissent pas, appels refusés (un seul avertissement) ; (3) tests du script par comportement :
+  launcher/test/kiosk-behavior.js l'exécute dans un faux navigateur (horloge, DOM, shadow roots, animations simulés) :
+  réglages HA et rechargement unique, en-tête masqué, page de connexion intacte, zoom ajusté et borné, état, appui,
+  navigation, rafale, carte figée, rafale relancée, carte recréée, jeton — 22 comportements ; RED vérifié avant correction
+  (carte recréée, jeton). KioskScriptTest réduit aux constantes et au jeton. Tests 105/105 + 22 comportements.
+  APK 5573850e5ceb5420 installé 21:53 (Success) ; page HA chargée, appels du pont acceptés avec le jeton.

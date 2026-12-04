@@ -19,4 +19,5 @@ grep -vE 'JAVA_TOOL_OPTIONS|_JAVA_OPTIONS' build/test.out || true
 if [ -f "$OUT/com/hy/home/KioskScriptDump.class" ]; then
   java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -cp "$OUT" com.hy.home.KioskScriptDump 2>/dev/null > build/kiosk.js
   node --check build/kiosk.js && echo "kiosk.js : syntaxe JS OK"
+  node launcher/test/kiosk-behavior.js build/kiosk.js
 fi
