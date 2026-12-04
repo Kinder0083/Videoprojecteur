@@ -128,3 +128,8 @@ Final: minor (deferred): « + Ajouter » trié par nom de paquet, pas par nom d'
   navigation, rafale, carte figée, rafale relancée, carte recréée, jeton — 22 comportements ; RED vérifié avant correction
   (carte recréée, jeton). KioskScriptTest réduit aux constantes et au jeton. Tests 105/105 + 22 comportements.
   APK 5573850e5ceb5420 installé 21:53 (Success) ; page HA chargée, appels du pont acceptés avec le jeton.
+- 04/12 22:00 : sécurité (BADBOX 2.0, d'après maximilian-sh/hy350max-badbox-removal et floforge) : constat en lecture seule
+  (voir ha/README, section Sécurité) — hotacksu setuid et services qw/gmsopt/appsdisable/systemmix présents, storeos et
+  htcotaupdate absents, Tubesky présent. Ruling (choix utilisateur) : diffusion inutilisée → mphotool airplay/dlna et
+  samescreen désactivés (pm disable-user, réversible) ; DNS filtrant reporté. Vérifié : processus arrêtés, Maison connecté,
+  magcubicos/vafocus/toofifi toujours actifs. Reddit et 4pda illisibles par les outils (refus du site).

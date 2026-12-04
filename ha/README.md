@@ -27,3 +27,24 @@ cmd package set-home-activity <paquet>/<activité>
 cmd role get-role-holders android.app.role.HOME
 cmd role add-role-holder --user 0 android.app.role.HOME <paquet>   # si le rôle n'a pas suivi
 ```
+
+## Sécurité du projecteur (BADBOX 2.0) — état au 04/12
+
+Référence : dépôt `maximilian-sh/hy350max-badbox-removal` (HY350 Max, H726) et article floforge « HY350 Max CleanRom ».
+Constat sur notre appareil (lecture seule par ADB) : H726, carte `h726_p1` (ne jamais flasher une image `h726_p2`),
+firmware `Projector_20261027.152745`, bootloader déverrouillé (`ro.boot.flash.locked=0`, état `orange`), A/B (slot `_b`),
+SELinux **permissive**.
+
+| Élément | Présent ? | Action |
+|---|---|---|
+| `com.htc.storeos` (téléchargeur), `com.htc.htcotaupdate` (OTA qui réinstalle) | non | — |
+| `/system/xbin/hotacksu` (`-rwsr-sr-x root:shell` : root pour tout processus) | **oui** | nécessite root ou ROM propre |
+| Services init root `qw.rc` (démon type su), `gmsopt.rc`, `appsdisable.rc`, `systemmix.rc` | **oui** | nécessite root ou ROM propre |
+| `com.android.vending` = Tubesky (faux Play Store, `/product/priv-app/Tubesky`) | oui | gardé pour l'instant (mises à jour des applis) |
+| Diffusion `com.mphotool.airplay`, `com.mphotool.dlna`, `com.htc.samescreen` (serveurs en Chine) | oui | **désactivées le 04/12** (`pm disable-user --user 0`) ; `com.mphotool.usbcastserver` l'était déjà |
+
+À ne jamais désactiver : `com.htc.magcubicos` (réglages, trapèze), `com.hysd.vafocus` (autofocus), `com.android.toofifi` (HDMI).
+Revenir en arrière : `pm enable <paquet>`.
+Domaines contactés par le firmware d'origine (à bloquer si un DNS filtrant est mis en place) : `store-api.aodintech.com`,
+`server.mphotool.com`, `server2.mphotool.com`, `ota.triplesai.com`, `hmma.baidu.com`, `dxp.baidu.com`, `stat.visionular.cn`.
+Non fait (décision du 04/12) : DNS filtrant (AdGuard Home dans HA), root, ROM propre.
