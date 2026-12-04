@@ -17,12 +17,11 @@ par `androidtv.adb_command` sur `media_player.android_tv_192_168_1_35`. Toujours
   `/data/local/tmp/journal.sh` → après une coupure, lire `/data/local/tmp/journal.prev/temp.log` et `log*`
   (chercher `ShutdownThread`, `shutdown`, `reboot`) pour savoir qui a coupé et à quelle température.
 
-## Reste à faire (tâche 11, mise en service)
-- Étape 5 : test « Revenir à l'accueil d'origine » (Réglages) puis `script.projecteur_accueil_maison` ;
-  test à distance `script.projecteur_accueil_origine` puis retour Maison.
-- Étape 6 : faite le 04/12 (`com.hy.web` désinstallée).
-- Étape 7 : faite (`README.md`).
-- Revue finale de toute la branche par un relecteur neuf.
+## Reste à faire
+- Mise en service (tâche 11) : **terminée le 04/12** (étapes 2 à 7 validées sur l'appareil).
+- Revue finale de toute la branche par un relecteur neuf, puis décision d'intégration de la branche.
+- À surveiller : connexion HA lente (~3 min) après un redémarrage du launcher suivant Netflix ; coupure thermique
+  (lire `journal.prev` après la prochaine coupure).
 
 ## Pièges connus
 - La réponse ADB est dans l'attribut `adb_response` ; le relevé de chaque minute peut l'écraser → écrire dans un
