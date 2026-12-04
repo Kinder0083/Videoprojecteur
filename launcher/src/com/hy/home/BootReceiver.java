@@ -9,7 +9,11 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
-/** Fin du démarrage : si Maison est l'accueil choisi, il repasse devant l'accueil Magcubic imposé par le firmware. */
+/**
+ * Fin du démarrage : si Maison est l'accueil choisi, il repasse devant l'accueil Magcubic imposé par le firmware.
+ * Aucune vérification de l'appli au premier plan (une appli ne peut pas la lire) : un film lancé dans les 3 s qui
+ * suivent BOOT_COMPLETED serait interrompu. Risque accepté, le projecteur met bien plus longtemps à être utilisable.
+ */
 public final class BootReceiver extends BroadcastReceiver {
   @Override public void onReceive(Context c, Intent intent) {
     if (!Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;

@@ -3,7 +3,15 @@
 # Lancé une fois par démarrage par l'automatisation HA « Calibration au démarrage ».
 # L'enregistrement du démarrage précédent est gardé dans journal.prev (utile après une coupure).
 D=/data/local/tmp/journal
-if pgrep -f 'journal/log -r' >/dev/null; then echo "deja actif"; exit 0; fi
+L=0; T=0
+# Motifs ancrés : une commande lancée à la main qui contient ces mots ne doit pas être prise pour l'enregistreur.
+PL='^logcat .*journal/log -r'; PT='journal_temp$'
+pgrep -f "$PL" >/dev/null && L=1
+pgrep -f "$PT" >/dev/null && T=1
+if [ $L = 1 ] && [ $T = 1 ]; then echo "deja actif"; exit 0; fi
+# Une seule des deux parties tourne : on l'arrête avant de tout relancer (sinon deux boucles de relevé).
+[ $L = 1 ] && pkill -f "$PL"
+[ $T = 1 ] && pkill -f "$PT"
 rm -rf $D.prev; [ -d $D ] && mv $D $D.prev; mkdir -p $D
 setsid nohup logcat -v time -f $D/log -r 1024 -n 6 </dev/null >/dev/null 2>&1 &
 setsid nohup sh -c '

@@ -105,4 +105,24 @@ public final class DockModel {
     java.util.Collections.sort(r);
     return r;
   }
+
+  /** Tri par nom affiché (ordre français : accents et majuscules ignorés) ; sans nom connu, le paquet sert de nom. */
+  // Tri par insertion (quelques dizaines d'applis) : une classe Comparator fait planter d8 sur ce poste.
+  public static List<String> sortByLabel(List<String> pkgs, java.util.Map<String, String> labels) {
+    java.text.Collator fr = java.text.Collator.getInstance(java.util.Locale.FRENCH);
+    fr.setStrength(java.text.Collator.SECONDARY);
+    List<String> r = new ArrayList<String>();
+    for (String p : pkgs) {
+      int i = 0;
+      while (i < r.size() && compareLabels(fr, labels, r.get(i), p) <= 0) i++;
+      r.add(i, p);
+    }
+    return r;
+  }
+
+  private static int compareLabels(java.text.Collator fr, java.util.Map<String, String> labels, String a, String b) {
+    String la = labels.get(a), lb = labels.get(b);
+    int c = fr.compare(la != null ? la : a, lb != null ? lb : b);
+    return c != 0 ? c : a.compareTo(b);
+  }
 }

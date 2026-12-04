@@ -2,4 +2,5 @@
 *.keystore
 *.apk
 build/
-.superpowers/
+.superpowers/*
+!.superpowers/sdd/

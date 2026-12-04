@@ -54,5 +54,14 @@ public final class DockModelTest {
     T.eq("réaffiché à sa place", d, DockModel.packages("", DockModel.unhide(nf, nf)));
     T.eq("défaut masqué ajoutable", Arrays.asList("com.google.android.youtube.tv", nf, "org.videolan.vlc"),
         DockModel.addable(launchables, DockModel.packages("com.spotify.tv.android", nf)));
+    // « + Ajouter » trié par nom affiché (accents et majuscules ignorés), pas par nom de paquet
+    java.util.Map<String, String> labels = new java.util.HashMap<String, String>();
+    labels.put("z.app", "arte");
+    labels.put("a.app", "Zoom");
+    labels.put("m.app", "Éditeur");
+    T.eq("tri par nom affiché", Arrays.asList("z.app", "m.app", "a.app"),
+        DockModel.sortByLabel(Arrays.asList("a.app", "m.app", "z.app"), labels));
+    T.eq("nom manquant : paquet", Arrays.asList("b.app", "z.app"),
+        DockModel.sortByLabel(Arrays.asList("z.app", "b.app"), new java.util.HashMap<String, String>()));
 }
 }

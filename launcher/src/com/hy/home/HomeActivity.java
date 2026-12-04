@@ -21,7 +21,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
-import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.app.AlertDialog;
@@ -32,6 +31,7 @@ import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.os.SystemClock;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import java.util.ArrayList;
@@ -94,6 +94,10 @@ public class HomeActivity extends Activity {
   boolean pageReady = false;
   boolean loadFailed = false;
   boolean retryDeferred = false; // nouvel essai attendu au retour sur Maison (Netflix devant ou veille)
+  int crashStreak = 0; // plantages rapprochés du moteur de page
+  long lastCrashMs = 0;
+  static final String NO_WEBVIEW_TEXT = "Page Maison indisponible\n\nLe composant WebView d'Android est absent ou en cours de mise à jour. "
+      + "Nouvel essai dans 15 s.\nLa barre d'applis reste utilisable.";
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -142,6 +146,7 @@ public class HomeActivity extends Activity {
       ConnectivityManager cm = getSystemService(ConnectivityManager.class);
       netCb = new NetCallback(this);
       cm.registerDefaultNetworkCallback(netCb);
+      if (cm.getActiveNetwork() == null) { net.lost(); onNetworkLost(); } // démarrage sans Wi-Fi : message réseau
     } catch (RuntimeException e) { Log.w(TAG, "suivi du réseau impossible : " + e); }
   }
 
@@ -363,7 +368,7 @@ public class HomeActivity extends Activity {
   @Override protected void onNewIntent(Intent intent) {
     super.onNewIntent(intent);
     setIntent(intent);
-    if (readConfig()) { currentTab = Tabs.HOME; reloadHome(); return; } // adresse changée par ConfigReceiver
+    if (readConfig()) { currentTab = Tabs.HOME; styleTabs(); reloadHome(); return; } // adresse changée par ConfigReceiver
     showTab(Tabs.HOME); // touche Accueil
   }
 
@@ -394,8 +399,15 @@ public class HomeActivity extends Activity {
     return base != null && !base.equals(before);
   }
 
-  void createWebView() {
-    web = new WebView(this);
+  /** Faux si le composant WebView du système est absent ou en mise à jour : la barre d'applis reste utilisable. */
+  boolean createWebView() {
+    try {
+      web = new WebView(this);
+    } catch (RuntimeException e) {
+      web = null;
+      Log.w(TAG, "WebView indisponible : " + e.getClass().getSimpleName());
+      return false;
+    }
     web.setId(webId);
     webPaused = false; // une WebView neuve tourne : si on était en veille, sleep()/onPause la refigeront
     WebSettings s = web.getSettings();
@@ -407,8 +419,9 @@ public class HomeActivity extends Activity {
     CookieManager.getInstance().setAcceptCookie(true);
     web.addJavascriptInterface(new HaBridge(this), "HyBridge");
     web.setWebViewClient(new WebClient(this));
-    web.setWebChromeClient(new WebChromeClient());
+    web.setWebChromeClient(new QuietChrome());
     webHolder.addView(web, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)); // sous le calque
+    return true;
   }
 
   void showOverlay(String text) { overlay.setText(text); overlay.setVisibility(View.VISIBLE); }
@@ -417,16 +430,29 @@ public class HomeActivity extends Activity {
 
   /** Recharge complètement l'onglet courant. */
   void reloadHome() {
-    ui.removeCallbacks(retry);
-    retryDeferred = false;
-    pageReady = false;
     if (base == null) {
+      ui.removeCallbacks(retry);
+      retryDeferred = false;
+      pageReady = false;
       showOverlay("Adresse de Home Assistant non configurée\n\nLance le script HA « Projecteur – configurer le launcher ».");
       return;
     }
-    showOverlay("Connexion à la maison…");
+    load(HomeConfig.viewUrl(base, currentTab));
+  }
+
+  /** Chargement complet d'une page HA : remet à zéro l'état d'erreur et les nouveaux essais. */
+  void load(String url) {
+    ui.removeCallbacks(retry);
+    retryDeferred = false;
+    pageReady = false;
     loadFailed = false;
-    web.loadUrl(HomeConfig.viewUrl(base, currentTab));
+    if (web == null && !createWebView()) {
+      showOverlay(NO_WEBVIEW_TEXT);
+      scheduleRetry(RETRY_MS);
+      return;
+    }
+    showOverlay("Connexion à la maison…");
+    web.loadUrl(url);
   }
 
   void showTab(int tab) {
@@ -438,8 +464,8 @@ public class HomeActivity extends Activity {
   /** Navigation interne à HA (sans recharger la page si elle est prête). */
   void navigate(String path) {
     if (base == null) return;
-    if (pageReady) web.evaluateJavascript("window.__hy&&window.__hy.nav('" + path + "')", null);
-    else { pageReady = false; web.loadUrl(base + path); }
+    if (pageReady && web != null) web.evaluateJavascript("window.__hy&&window.__hy.nav('" + path + "')", null);
+    else load(base + path);
   }
 
   // --- appelés par WebClient (fil UI) ---
@@ -462,13 +488,22 @@ public class HomeActivity extends Activity {
     scheduleRetry(RETRY_MS);
   }
 
+  /** Moteur de page tué : recréation immédiate, ou différée s'il plante en boucle (5 s, 30 s puis 2 min). */
   void onRendererGone() {
-    webHolder.removeView(web);
-    web.destroy();
-    createWebView();
+    long now = SystemClock.uptimeMillis();
+    crashStreak = IdlePolicy.crashStreak(crashStreak, lastCrashMs, now);
+    lastCrashMs = now;
+    if (web != null) { webHolder.removeView(web); web.destroy(); web = null; }
+    pageReady = false;
+    long delay = IdlePolicy.rendererDelay(crashStreak);
+    Log.i(TAG, "renderer gone (série " + crashStreak + "), recréation dans " + delay + " ms");
+    if (delay > 0) {
+      showOverlay("La page Maison s'est arrêtée.\n\nNouvel essai dans " + (delay / 1000) + " s.");
+      scheduleRetry(delay); // reporté au retour sur Maison si Netflix est devant
+      return;
+    }
     reloadHome();
     if (IdlePolicy.freezeNewPage(activityResumed, sleeping)) pauseWeb(); // Netflix devant ou veille : rester figée
-    Log.i(TAG, "renderer gone, recreated");
   }
 
   // --- appelés par HaBridge, ramenés sur le fil UI ---
@@ -568,12 +603,15 @@ public class HomeActivity extends Activity {
   }
 
   void showAddDialog() {
-    List<String> pkgs = DockModel.addable(AppLauncher.installedLaunchables(this), dockPackages());
+    List<String> found = DockModel.addable(AppLauncher.installedLaunchables(this), dockPackages());
+    java.util.Map<String, String> names = new java.util.HashMap<String, String>();
+    for (String p : found) names.put(p, AppLauncher.label(this, p));
+    List<String> pkgs = DockModel.sortByLabel(found, names);
     AlertDialog.Builder b = new AlertDialog.Builder(this, DIALOG_THEME).setTitle("Ajouter une appli à la barre");
     if (pkgs.isEmpty()) b.setMessage("Aucune autre appli à ajouter.").setPositiveButton("OK", null);
     else {
       String[] labels = new String[pkgs.size()];
-      for (int i = 0; i < labels.length; i++) labels[i] = AppLauncher.label(this, pkgs.get(i));
+      for (int i = 0; i < labels.length; i++) labels[i] = names.get(pkgs.get(i));
       b.setItems(labels, new UiActions.AddPick(this, pkgs)).setNegativeButton("Annuler", null);
     }
     b.show();
@@ -658,6 +696,25 @@ public class HomeActivity extends Activity {
       return true;
     }
     return super.dispatchKeyEvent(e);
+  }
+
+  /** Souris, pointeur (air mouse) ou écran tactile comptent comme une touche : pas de veille en pleine utilisation. */
+  @Override public boolean dispatchTouchEvent(MotionEvent e) {
+    if (pointerInput(e.getActionMasked() == MotionEvent.ACTION_UP)) return true;
+    return super.dispatchTouchEvent(e);
+  }
+
+  @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
+    if (pointerInput(true)) return true;
+    return super.dispatchGenericMotionEvent(e);
+  }
+
+  /** Vrai si l'événement a seulement réveillé l'écran (il ne fait rien d'autre, comme la touche qui réveille). */
+  boolean pointerInput(boolean wakeNow) {
+    lastInputMs = SystemClock.uptimeMillis();
+    if (!sleeping) return false;
+    if (wakeNow) wake();
+    return true;
   }
 
   static boolean isDpad(int k) {

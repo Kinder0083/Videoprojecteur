@@ -24,5 +24,10 @@ public final class HomeConfigTest {
     T.ok("inside auth", HomeConfig.isInside("https://ha.example.org:8123", "https://ha.example.org:8123/auth/authorize?x=1"));
     T.ok("dehors", !HomeConfig.isInside("https://ha.example.org:8123", "https://evil.org/"));
     T.ok("suffixe piège", !HomeConfig.isInside("https://ha.example.org:8123", "https://ha.example.org:8123.evil.org/"));
+    // Réponse HTTP de la page principale : 5xx (HA qui redémarre, proxy) = échec de chargement avec nouvel essai
+    T.ok("502 : échec", HomeConfig.httpFailure(502));
+    T.ok("500 : échec", HomeConfig.httpFailure(500));
+    T.ok("404 : pas un échec serveur", !HomeConfig.httpFailure(404));
+    T.ok("200 : normal", !HomeConfig.httpFailure(200));
   }
 }
