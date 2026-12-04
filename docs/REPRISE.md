@@ -25,10 +25,34 @@ export ANDROID_JAR=$ANDROID_HOME/platforms/android-34/android.jar
 export KEYSTORE=~/.config/hy350/hy.jks KS_ALIAS=hy KS_PASS=…   # mot de passe fourni hors dépôt
 ```
 
+### Sous Windows avec Git Bash (sans WSL) — poste mis en place le 04/12
+
+Les scripts tournent aussi dans **Git Bash**, avec quelques adaptations, toutes hors du dépôt :
+
+- **SDK** : outils en ligne de commande dans `~/Android/Sdk/cmdline-tools/latest`, licence acceptée par
+  l'utilisateur (`sdkmanager.bat --licenses` dans PowerShell), puis
+  `cmdline-tools/latest/bin/android.exe --sdk=<SDK> sdk install "build-tools;34.0.0" "platforms;android-34"`
+  (`sdkmanager.bat` appelé depuis Git Bash casse les arguments contenant `;`).
+- **Petits scripts d'appel** dans `~/Android/shims`, placé en tête du `PATH` : `d8` et `apksigner` appellent les
+  `.bat` du SDK, `aapt2` et `zipalign` les `.exe`, et `zip` (absent de Git Bash) est remplacé par quelques lignes
+  Python (`zipfile`, mode ajout). `SDK_BT` pointe vers ce dossier.
+- **Variables** dans `~/.config/hy350/env` (`KEYSTORE`, `KS_ALIAS`, `KS_PASS`, `SDK_BT`, `ANDROID_JAR`, `PATH`), à
+  charger avec `. ~/.config/hy350/env` avant `tools/build-apk.sh`.
+- **CC Safety Net** (garde-fou de Claude Code) bloque l'accès aux fichiers `.jks` : exception limitée au dossier de
+  la clé, appliquée par l'utilisateur (`secret_protection.allow_paths: ["~/.config/hy350"]`, via
+  `npx.cmd -y cc-safety-net policy apply <proposition> --global`). La clé y est copiée par l'utilisateur.
+- **Pas d'ADB sur ce poste** : installation par Home Assistant (`tools/apk-chunks.sh`, 7 morceaux par commande,
+  empreinte vérifiée, puis `pm install -r` seulement si `topResumedActivity` est Maison).
+- Après `pm install -r`, l'accueil Magcubic passe devant : vérifier `cmd role get-role-holders
+  android.app.role.HOME` (doit être `com.hy.home`) puis relancer `am start -n com.hy.home/.HomeActivity` si aucun
+  film n'est devant.
+- `keytool -list -v` du JDK 25 en français plante à l'affichage du certificat (`MissingFormatArgumentException`) :
+  défaut d'affichage seulement, la clé est valide.
+
 ## 2. Construire, tester, installer
 
 ```sh
-sh tools/run-tests.sh                                   # attendu : « OK — 8 classes, 128 réussis, 0 échecs »
+sh tools/run-tests.sh                                   # attendu : « OK — 8 classes, 131 réussis, 0 échecs »
 sh tools/build-apk.sh launcher build/hyhome.apk         # launcher « Maison »
 adb shell dumpsys activity activities | grep topResumedActivity   # ne rien faire si un film est devant
 adb install -r build/hyhome.apk
@@ -70,6 +94,9 @@ Les autres scripts présents dans `/data/local/tmp/` (`fk.sh`, `fm.sh`, `ft*.sh`
 - **Prochaine coupure thermique** : lire `/data/local/tmp/journal.prev/temp.log` et `log*` (chercher
   `ShutdownThread`, `shutdown`, `reboot`) pour savoir qui coupe et à quelle température.
 - **Reconnexion lente** (~3 min) de la page HA quand Netflix a tué Maison.
+- **À vérifier sur l'appareil** (commit `7769d8d`, installé le 04/12) : HA injoignable pendant un film, puis retour
+  sur Maison → le journal `hy-home` doit montrer « nouvel essai reporté au retour sur Maison » puis « nouvel essai
+  reporté : rechargement », et aucun rechargement pendant le film. C'est aussi le test « HA injoignable » jamais joué.
 - **Points mineurs reportés** (liste complète dans le journal de suivi, lignes `Final: minor (deferred)`) : calque
   absent au démarrage sans Wi-Fi, messages console pouvant écrire l'adresse HA réelle dans logcat, pas de délai
   progressif si le moteur WebView plante en boucle, « + Ajouter » trié par nom de paquet, etc.
