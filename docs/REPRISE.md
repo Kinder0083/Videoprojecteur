@@ -56,7 +56,7 @@ Les autres scripts présents dans `/data/local/tmp/` (`fk.sh`, `fm.sh`, `ft*.sh`
 ## 4. État au 04/12/2026
 
 - Plan du launcher (tâches 1–11) **terminé**, relecture finale faite, ses 4 corrections importantes livrées
-  (commit `2a69b06`) et vérifiées sur l'appareil. Maison est l'accueil par défaut et repasse devant l'accueil
+  (commit `b0ea4bf`) et vérifiées sur l'appareil. Maison est l'accueil par défaut et repasse devant l'accueil
   Magcubic au démarrage (BootReceiver + `appops set com.hy.home SYSTEM_ALERT_WINDOW allow`).
 - L'adresse HA est envoyée **uniquement** par `script.projecteur_launcher_configurer`
   (`am broadcast -n com.hy.home/.ConfigReceiver --es ha_url …`) ; le récepteur n'accepte que le shell ADB.
