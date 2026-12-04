@@ -20,8 +20,8 @@ par `androidtv.adb_command` sur `media_player.android_tv_192_168_1_35`. Toujours
 ## Reste à faire (tâche 11, mise en service)
 - Étape 5 : test « Revenir à l'accueil d'origine » (Réglages) puis `script.projecteur_accueil_maison` ;
   test à distance `script.projecteur_accueil_origine` puis retour Maison.
-- Étape 6 : `pm uninstall com.hy.web`.
-- Étape 7 : README de mise en service (installation, mise à jour, restauration à distance).
+- Étape 6 : faite le 04/12 (`com.hy.web` désinstallée).
+- Étape 7 : faite (`README.md`).
 - Revue finale de toute la branche par un relecteur neuf.
 
 ## Pièges connus
@@ -30,4 +30,4 @@ par `androidtv.adb_command` sur `media_player.android_tv_192_168_1_35`. Toujours
 - Commandes courtes (< 8 s) ; ne jamais laisser une appli désactivée ; vérifier `topResumedActivity`
   avant tout `am start` (ne pas interrompre un film).
 - Transfert d'APK : `tools/apk-chunks.sh` (gzip + base64, morceaux de 740 caractères, 7 par commande).
-- Dépôt PUBLIC : jamais l'adresse DuckDNS réelle, de mot de passe, de jeton ni de keystore.
+- Dépôt PUBLIC : jamais l'adresse réelle de Home Assistant, de mot de passe, de jeton ni de keystore.
