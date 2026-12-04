@@ -99,3 +99,4 @@ Final: minor (deferred): journal.sh ne vérifie que la présence de logcat, pas 
 Final: minor (deferred): build-apk.sh passe le mot de passe du keystore en argument (visible dans ps)
 Final: minor (deferred): progress.md suivi malgré .gitignore, contient des IP locales 192.168
 Final: minor (deferred): « + Ajouter » trié par nom de paquet, pas par nom d'appli
+- 04/12 (session PC) : nouvel essai de chargement de HA (15 s après une erreur, ou au retour du réseau) planifié seulement si Maison est à l'écran et éveillé (IdlePolicy.retryNow) ; sinon reporté et fait au retour sur Maison (wake). Un essai déjà planifié qui tombe hors écran est reporté au lieu de recharger. Ruling : la veille compte comme « hors écran » (pas de rechargement toutes les 15 s sur un écran en veille) — coût si faux : la page n'est rechargée qu'à la première touche. Tests 131/131 ; APK non construit ni installé (pas de SDK Android sur ce PC).

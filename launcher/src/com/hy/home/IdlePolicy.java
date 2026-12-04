@@ -9,6 +9,9 @@ public final class IdlePolicy {
   /** Une WebView recréée (moteur de rendu tué) reste figée si Maison n'est pas à l'écran ou est en veille. */
   public static boolean freezeNewPage(boolean activityResumed, boolean sleeping) { return !activityResumed || sleeping; }
 
+  /** Nouvel essai de chargement de HA : seulement si Maison est à l'écran et éveillé ; sinon il est reporté au retour. */
+  public static boolean retryNow(boolean activityResumed, boolean sleeping) { return activityResumed && !sleeping; }
+
   public static boolean asleep(long lastInputMs, long nowMs, long timeoutMs) {
     long idle = nowMs - lastInputMs;
     return idle >= timeoutMs;

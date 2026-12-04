@@ -93,6 +93,7 @@ public class HomeActivity extends Activity {
   View firstTile;
   boolean pageReady = false;
   boolean loadFailed = false;
+  boolean retryDeferred = false; // nouvel essai attendu au retour sur Maison (Netflix devant ou veille)
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -158,6 +159,7 @@ public class HomeActivity extends Activity {
   void onNetworkLost() {
     Log.i(TAG, "réseau perdu");
     ui.removeCallbacks(retry);
+    retryDeferred = false; // le retour du réseau planifiera le rechargement
     haConnected = false;
     setConnected(BAD, "Hors ligne");
     wxChip.setVisibility(View.GONE);
@@ -166,8 +168,20 @@ public class HomeActivity extends Activity {
 
   void onNetworkBack() {
     Log.i(TAG, "réseau revenu : rechargement");
+    scheduleRetry(NetWatch.SETTLE_MS);
+  }
+
+  /** Planifie un nouvel essai de chargement, ou le reporte au retour sur Maison (Netflix devant, veille). */
+  void scheduleRetry(long delayMs) {
     ui.removeCallbacks(retry);
-    ui.postDelayed(retry, NetWatch.SETTLE_MS);
+    if (IdlePolicy.retryNow(activityResumed, sleeping)) ui.postDelayed(retry, delayMs);
+    else { retryDeferred = true; Log.i(TAG, "nouvel essai reporté au retour sur Maison"); }
+  }
+
+  /** Appelé par RetryTask : un essai planifié avant le départ de Maison est reporté, pas exécuté en arrière-plan. */
+  void onRetry() {
+    if (IdlePolicy.retryNow(activityResumed, sleeping)) reloadHome();
+    else { retryDeferred = true; Log.i(TAG, "nouvel essai reporté au retour sur Maison"); }
   }
 
   @Override protected void onResume() {
@@ -216,6 +230,7 @@ public class HomeActivity extends Activity {
     sleepView.setVisibility(View.GONE);
     resumeWeb();
     if (sleeping) { sleeping = false; Log.i(TAG, "réveil"); }
+    if (retryDeferred) { Log.i(TAG, "nouvel essai reporté : rechargement"); reloadHome(); return; }
     burst();
   }
 
@@ -403,6 +418,7 @@ public class HomeActivity extends Activity {
   /** Recharge complètement l'onglet courant. */
   void reloadHome() {
     ui.removeCallbacks(retry);
+    retryDeferred = false;
     pageReady = false;
     if (base == null) {
       showOverlay("Adresse de Home Assistant non configurée\n\nLance le script HA « Projecteur – configurer le launcher ».");
@@ -443,8 +459,7 @@ public class HomeActivity extends Activity {
     haConnected = false;
     wxChip.setVisibility(View.GONE);
     showOverlay(net.offline() ? NET_TEXT : "Connexion à la maison…\n\nHome Assistant ne répond pas. Nouvel essai dans 15 s.");
-    ui.removeCallbacks(retry);
-    ui.postDelayed(retry, RETRY_MS);
+    scheduleRetry(RETRY_MS);
   }
 
   void onRendererGone() {
@@ -698,6 +713,6 @@ public class HomeActivity extends Activity {
   static final class RetryTask implements Runnable {
     final HomeActivity a;
     RetryTask(HomeActivity a) { this.a = a; }
-    @Override public void run() { a.reloadHome(); }
+    @Override public void run() { a.onRetry(); }
   }
 }

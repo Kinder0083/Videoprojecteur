@@ -14,5 +14,9 @@ public final class IdlePolicyTest {
     T.ok("page neuve, Maison visible et éveillé : active", !IdlePolicy.freezeNewPage(true, false));
     T.ok("page neuve, Netflix devant : figée", IdlePolicy.freezeNewPage(false, false));
     T.ok("page neuve, Maison en veille : figée", IdlePolicy.freezeNewPage(true, true));
+    // Nouvel essai de chargement de HA : seulement quand Maison est à l'écran et éveillé, sinon reporté au retour
+    T.ok("nouvel essai, Maison visible et éveillé : permis", IdlePolicy.retryNow(true, false));
+    T.ok("nouvel essai, Netflix devant : reporté", !IdlePolicy.retryNow(false, false));
+    T.ok("nouvel essai, Maison en veille : reporté", !IdlePolicy.retryNow(true, true));
   }
 }
