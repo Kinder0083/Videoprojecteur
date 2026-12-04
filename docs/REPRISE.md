@@ -94,9 +94,11 @@ Les autres scripts présents dans `/data/local/tmp/` (`fk.sh`, `fm.sh`, `ft*.sh`
 - **Prochaine coupure thermique** : lire `/data/local/tmp/journal.prev/temp.log` et `log*` (chercher
   `ShutdownThread`, `shutdown`, `reboot`) pour savoir qui coupe et à quelle température.
 - **Reconnexion lente** (~3 min) de la page HA quand Netflix a tué Maison.
-- **À vérifier sur l'appareil** (commit `7769d8d`, installé le 04/12) : HA injoignable pendant un film, puis retour
-  sur Maison → le journal `hy-home` doit montrer « nouvel essai reporté au retour sur Maison » puis « nouvel essai
-  reporté : rechargement », et aucun rechargement pendant le film. C'est aussi le test « HA injoignable » jamais joué.
+- **HA injoignable** : testé sur l'appareil le 04/12 (adresse de test, Maison hors écran) → nouvel essai bien
+  reporté puis fait au retour. Reste à regarder à l'écran le calque « Connexion à la maison… » et la barre d'applis
+  pendant l'indisponibilité.
+- **Chauffe avec Maison éveillé** : 80–82 °C le 04/12 vers 21:14 (moteur de page ~112 % CPU, launcher ~100 %),
+  retombée à 65 °C dès Maison en arrière-plan. Cause non établie : mesurer Maison éveillé seul.
 - **Points mineurs reportés** (liste complète dans le journal de suivi, lignes `Final: minor (deferred)`) : calque
   absent au démarrage sans Wi-Fi, messages console pouvant écrire l'adresse HA réelle dans logcat, pas de délai
   progressif si le moteur WebView plante en boucle, « + Ajouter » trié par nom de paquet, etc.
