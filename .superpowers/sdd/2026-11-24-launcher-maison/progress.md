@@ -81,3 +81,21 @@ Task 11: Ruling: pendant mes vérifications ADB longues (sleep 6), la commande d
 Task 9: complete (vérifié sur l'appareil avec l'utilisateur : barre, + Ajouter, appui long, retrait des applis d'origine ; tests: tools/run-tests.sh → OK — 8 classes, 125 réussis, 0 échecs)
 Task 10: complete (menu Réglages vérifié sur l'appareil, retour à l'origine connecté et en repli ; tests: tools/run-tests.sh → OK — 8 classes, 125 réussis, 0 échecs)
 Task 11: complete (accueil par défaut, touche Accueil, redémarrage + BootReceiver, retours à l'origine, com.hy.web désinstallée, README.md ; tests: tools/run-tests.sh → OK — 8 classes, 125 réussis, 0 échecs)
+Final: fixed calque « Connexion… » posé sur tout l'écran, barre d'applis comprise — ajouté à webHolder, WebView en index 0 ; vérifié sur l'appareil (dumpsys : calque 0,0-1920,777 dans le conteneur 138–915, barre 915–1080 hors calque) ; suite 128/128
+Final: fixed WebView recréée après mort du moteur pendant une pause restait active (webPaused désynchronisé) — IdlePolicyTest « page neuve … » RED→GREEN (IdlePolicy.freezeNewPage), resumeWeb inconditionnel ; suite 128/128
+Final: fixed onDestroy incomplet — ui.removeCallbacksAndMessages, WebView retirée et détruite ; configChanges étendu (smallestScreenSize, screenLayout, uiMode, density, locale, layoutDirection, fontScale) ; vérifié par build + installation, suite 128/128
+Final: fixed activité exportée acceptant ha_url / crash_renderer de n'importe quelle appli — nouveau ConfigReceiver protégé par WRITE_SECURE_SETTINGS (shell seul), extra crash_renderer supprimé ; vérifié sur l'appareil : am start --es ha_url https://piege.example ignoré (aucun « adresse HA enregistrée », page HA toujours chargée), script HA en am broadcast → « adresse HA enregistrée » ; suite 128/128
+Final: Ruling: corrections Android (calque, onDestroy, ConfigReceiver) vérifiées sur l'appareil plutôt que par test JVM — dépendent de classes Android absentes des tests JVM — coût si faux : régression visible seulement sur l'appareil
+Final: Ruling: test « mort du moteur WebView » (Task 7 Step 7, extra crash_renderer) n'est plus rejouable par am start — supprimé pour la sécurité ; le chemin de recréation reste couvert par la logique testée freezeNewPage — coût si faux : régression du recréateur non détectée avant un vrai manque de mémoire
+Final: minor (deferred): NetWatch au démarrage sans Wi-Fi (pas de perte observée donc pas de calque)
+Final: minor (deferred): loadFailed non réinitialisé au clic d'onglet
+Final: minor (deferred): pas de onReceivedSslError explicite (refus par défaut)
+Final: minor (deferred): les messages console WebChromeClient peuvent écrire l'adresse HA réelle dans logcat/journal
+Final: minor (deferred): pas de temporisation progressive si le moteur WebView plante en boucle
+Final: minor (deferred): new WebView non protégé (WebView système absente/mise à jour)
+Final: minor (deferred): KioskScript ne re-scanne pas R après recréation de la carte
+Final: minor (deferred): HyBridge exposé aussi aux iframes
+Final: minor (deferred): journal.sh ne vérifie que la présence de logcat, pas de la boucle de températures
+Final: minor (deferred): build-apk.sh passe le mot de passe du keystore en argument (visible dans ps)
+Final: minor (deferred): progress.md suivi malgré .gitignore, contient des IP locales 192.168
+Final: minor (deferred): « + Ajouter » trié par nom de paquet, pas par nom d'appli

@@ -10,5 +10,9 @@ public final class IdlePolicyTest {
     T.ok("actif juste avant le délai", !IdlePolicy.asleep(t0, t0 + IdlePolicy.TIMEOUT_MS - 1, IdlePolicy.TIMEOUT_MS));
     T.ok("en veille au délai", IdlePolicy.asleep(t0, t0 + IdlePolicy.TIMEOUT_MS, IdlePolicy.TIMEOUT_MS));
     T.ok("horloge qui recule : reste actif", !IdlePolicy.asleep(t0, t0 - 5000, IdlePolicy.TIMEOUT_MS));
+    // WebView recréée (moteur de rendu tué) : elle doit rester figée si Maison n'est pas à l'écran ou est en veille
+    T.ok("page neuve, Maison visible et éveillé : active", !IdlePolicy.freezeNewPage(true, false));
+    T.ok("page neuve, Netflix devant : figée", IdlePolicy.freezeNewPage(false, false));
+    T.ok("page neuve, Maison en veille : figée", IdlePolicy.freezeNewPage(true, true));
   }
 }

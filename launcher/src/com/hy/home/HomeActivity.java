@@ -86,6 +86,7 @@ public class HomeActivity extends Activity {
   boolean haConnected = false;
   boolean webPaused = false;
   boolean sleeping = false;
+  boolean activityResumed = false;
   long lastInputMs = 0;
   TextView sleepView;
   boolean pendingOrigin = false;
@@ -116,7 +117,8 @@ public class HomeActivity extends Activity {
     overlay.setGravity(Gravity.CENTER);
     overlay.setBackgroundColor(0xE60A0E1D);
     overlay.setPadding(80, 80, 80, 80);
-    root.addView(overlay, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    // Le calque ne couvre que la zone de la page HA : barre du haut et tuiles restent visibles hors ligne.
+    webHolder.addView(overlay, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     sleepView = new TextView(this);
     sleepView.setTextColor(DIM);
     sleepView.setTextSize(28f);
@@ -128,7 +130,7 @@ public class HomeActivity extends Activity {
     scale = getResources().getDisplayMetrics().widthPixels / 1280f;
     buildTopBar();
     createWebView();
-    readConfig(getIntent());
+    readConfig();
     reloadHome();
     watchNetwork();
   }
@@ -146,6 +148,8 @@ public class HomeActivity extends Activity {
     if (netCb != null) {
       try { getSystemService(ConnectivityManager.class).unregisterNetworkCallback(netCb); } catch (RuntimeException e) { /* déjà retiré */ }
     }
+    ui.removeCallbacksAndMessages(null); // plus de nouvel essai ni d'horloge sur une activité détruite
+    if (web != null) { webHolder.removeView(web); web.destroy(); web = null; }
     super.onDestroy();
   }
 
@@ -168,6 +172,7 @@ public class HomeActivity extends Activity {
 
   @Override protected void onResume() {
     super.onResume();
+    activityResumed = true;
     buildDock();
     ui.post(focusDock); // la télécommande arrive sur Netflix (après la mise en page)
     lastInputMs = SystemClock.uptimeMillis();
@@ -179,6 +184,7 @@ public class HomeActivity extends Activity {
   /** Hors écran (Netflix devant…) : la page HA est figée, plus aucun calcul ni rendu. */
   @Override protected void onPause() {
     super.onPause();
+    activityResumed = false;
     ui.removeCallbacks(clock);
     pauseWeb();
   }
@@ -187,8 +193,13 @@ public class HomeActivity extends Activity {
     if (web != null && !webPaused) { web.onPause(); web.pauseTimers(); webPaused = true; Log.i(TAG, "page figée"); }
   }
 
+  /** Sans condition : pauseTimers() est global au processus, une WebView recréée peut en hériter. */
   void resumeWeb() {
-    if (web != null && webPaused) { web.onResume(); web.resumeTimers(); webPaused = false; Log.i(TAG, "page relancée"); }
+    if (web == null) return;
+    web.onResume();
+    web.resumeTimers();
+    if (webPaused) Log.i(TAG, "page relancée");
+    webPaused = false;
   }
 
   /** Veille de l'écran Maison : page figée et écran sombre avec l'heure, pour limiter la chauffe. */
@@ -337,12 +348,7 @@ public class HomeActivity extends Activity {
   @Override protected void onNewIntent(Intent intent) {
     super.onNewIntent(intent);
     setIntent(intent);
-    if (intent.getBooleanExtra("crash_renderer", false)) {
-      Log.i(TAG, "test : plantage volontaire du moteur WebView");
-      web.loadUrl("chrome://crash");
-      return;
-    }
-    if (readConfig(intent)) { currentTab = Tabs.HOME; reloadHome(); return; }
+    if (readConfig()) { currentTab = Tabs.HOME; reloadHome(); return; } // adresse changée par ConfigReceiver
     showTab(Tabs.HOME); // touche Accueil
   }
 
@@ -363,15 +369,12 @@ public class HomeActivity extends Activity {
 
   SharedPreferences prefs() { return getSharedPreferences(PREFS, MODE_PRIVATE); }
 
-  /** Enregistre l'extra ha_url s'il est valide. Vrai si l'adresse a changé. L'adresse n'est jamais journalisée. */
-  boolean readConfig(Intent intent) {
-    String before = prefs().getString(KEY_URL, null);
-    String raw = intent == null ? null : intent.getStringExtra(KEY_URL);
-    if (raw != null) {
-      String n = HomeConfig.normalizeBaseUrl(raw);
-      if (n == null) Log.w(TAG, "adresse HA refusée (https obligatoire)");
-      else { prefs().edit().putString(KEY_URL, n).apply(); Log.i(TAG, "adresse HA enregistrée"); }
-    }
+  /**
+   * Relit l'adresse HA enregistrée. Vrai si elle a changé. Elle n'est écrite que par ConfigReceiver, protégé par
+   * une permission que seul le shell ADB détient : une appli installée ne peut pas la remplacer.
+   */
+  boolean readConfig() {
+    String before = base;
     base = prefs().getString(KEY_URL, null);
     return base != null && !base.equals(before);
   }
@@ -390,7 +393,7 @@ public class HomeActivity extends Activity {
     web.addJavascriptInterface(new HaBridge(this), "HyBridge");
     web.setWebViewClient(new WebClient(this));
     web.setWebChromeClient(new WebChromeClient());
-    webHolder.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    webHolder.addView(web, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)); // sous le calque
   }
 
   void showOverlay(String text) { overlay.setText(text); overlay.setVisibility(View.VISIBLE); }
@@ -449,6 +452,7 @@ public class HomeActivity extends Activity {
     web.destroy();
     createWebView();
     reloadHome();
+    if (IdlePolicy.freezeNewPage(activityResumed, sleeping)) pauseWeb(); // Netflix devant ou veille : rester figée
     Log.i(TAG, "renderer gone, recreated");
   }
 
